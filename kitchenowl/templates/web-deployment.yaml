@@ -27,13 +27,12 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      serviceAccountName: {{ include "kitchenowl.serviceAccountName" . }}
       {{- with .Values.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:
-        - name: {{ .Chart.Name }}
+        - name: "{{ .Chart.Name }}-web"
           {{- with .Values.securityContext }}
           securityContext:
             {{- toYaml . | nindent 12 }}
@@ -44,6 +43,11 @@ spec:
             - name: http
               containerPort: {{ .Values.web.service.port }}
               protocol: TCP
+            {{- if or .Values.monitoring.enabled .Values.monitoring.servicemonitor.enabled }}
+            - name: metrics
+              containerPort: 9100
+              protocol: TCP
+            {{- end }}
           env:
             - name: "BACK_URL"
               value: "{{ include "kitchenowl.fullname" . }}-backend:{{ .Values.backend.service.port }}"
